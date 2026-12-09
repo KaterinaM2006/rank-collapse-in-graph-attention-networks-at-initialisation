@@ -66,10 +66,12 @@
 
 <nav><ul>
   <li><a href="#motivation">Motivation</a></li>
+  <li><a href="#approach">Approach</a></li>
   <li><a href="#setting">Setting</a></li>
   <li><a href="#proved">What we prove</a></li>
   <li><a href="#poster">Poster</a></li>
   <li><a href="#experiments">Experiments</a></li>
+  <li><a href="#scope">Scope</a></li>
   <li><a href="#future">Future directions</a></li>
   <li><a href="#cite">Citation</a></li>
 </ul></nav>
@@ -85,6 +87,18 @@
     <p><strong>(Q1)</strong> Does rank collapse in width at initialisation occur in graph attention networks?</p>
     <p><strong>(Q2)</strong> If it does, how can it be prevented?</p>
   </div>
+</section>
+
+<section id="approach">
+  <h2>Our approach</h2>
+  <p>To identify the cause of the collapse, we add one ingredient at a time to the random attention model of <a href="#ref-nnt">[NNT25]</a>, and determine the stable rank of the messages at each step.</p>
+  <ol class="plain">
+    <li><strong>A graph mask with uniform attention.</strong> Every node averages its neighbours with equal weights, which is mean aggregation.</li>
+    <li><strong>A graph mask with random scores.</strong> The scores are i.i.d. Gaussian and independent of the features, which is the setting of <a href="#ref-nnt">[NNT25]</a> masked by a graph.</li>
+    <li><strong>The scores of a GAT layer.</strong> The scores are computed from the same features as the values.</li>
+    <li><strong>A general law of the features.</strong> We remove the assumption that the features are uniform on a sphere.</li>
+  </ol>
+  <p>Each step changes one thing, so each change in the stable rank of the messages can be traced to it. The spectral gap is present from the first step on, but the messages collapse only at the third.</p>
 </section>
 
 <section id="setting">
@@ -142,25 +156,45 @@
 
 <section id="experiments">
   <h2>Experiments</h2>
-  <p>We removed the regression of the values on the quantities that the scores read, with affine, polynomial, Gaussian, Laplacian and attention kernels, in every attention layer of trained networks with GAT, GATv2, a graph transformer, Graphormer and GPS, on node classification, molecular property prediction and protein function prediction.</p>
+  <p>Our theorems concern one layer at initialisation. To see what removing the score-predictable part does in trained networks, we removed from the values, in every attention layer, their regression on the quantities that the scores read, with affine, polynomial, Gaussian, Laplacian and attention kernels. We used GAT, GATv2, a graph transformer, Graphormer and GPS, with uniform attention as a control, on node classification (two block models, Wiki-CS, Amazon Photo and roman-empire), molecular property prediction (ZINC-12k) and protein function prediction (PPI).</p>
   <ul class="plain">
-    <li>The regressions increase the stable rank of the trained messages in most settings in which the features do not take finitely many values.</li>
-    <li>A higher stable rank is not associated with a higher test score, and the change in test score decreases with the share of the values that a regression removes.</li>
-    <li>Every modification accelerates early training, and most of this effect comes from centring the messages.</li>
+    <li><strong>The regressions increase the stable rank of the trained messages</strong> in most settings in which the features do not take finitely many values, by up to 4.1 times in node classification and up to 3.1 times on PPI. On ZINC-12k, whose atom types take finitely many values, they remove nearly all of the first-layer values, as the theory predicts.</li>
+    <li><strong>A higher stable rank is not associated with a higher test score.</strong> The change in test score decreases with the share of the values that a regression removes, with Spearman correlation −0.43 over 194 regressions. On PPI, every regression improves GAT, by 0.8 to 1.7 points of micro-F1, and centring alone improves it by as much.</li>
+    <li><strong>Every modification accelerates early training.</strong> Over the first 20 epochs of GAT in node classification, centring the messages raises the test accuracy by 10 to 18 points, and the regressions give a similar lead, which suggests that centring accounts for most of it.</li>
+  </ul>
+  <p>Some runs are still in progress, and we will add them to this page.</p>
+</section>
+
+<section id="scope">
+  <h2>Scope and limitations</h2>
+  <ul class="plain">
+    <li>Our theorems concern a single attention layer with one head at initialisation, on an Erdős–Rényi graph, with features independent of the graph. We make no claim about trained networks beyond the experiments above.</li>
+    <li>The collapse results take the features uniform on a sphere. For a general law, we characterise what must be removed and what remains, but not every quantity in closed form.</li>
+    <li>The rate \(1/d\) is an upper rate, and its constant can be large, so at the degrees of common benchmarks the theory predicts a partial loss of rank rather than a collapse onto a line.</li>
   </ul>
 </section>
 
 <section id="future">
   <h2>Ongoing work and future directions</h2>
-  <p>Our theory is developed for GAT, whose scores read one scalar key of each sender. We plan to extend it to other attention-based graph layers.</p>
-  <div class="future">
-    <div class="card"><h4>Graph transformers</h4><p>Dot-product attention reads a key vector of each sender. We prove that the population messages then span at most as many directions as the key dimension, and we plan to develop the full analysis for graph transformers, Graphormer and GPS.</p></div>
-    <div class="card"><h4>GATv2 and dynamic attention</h4><p>GATv2 removes static attention. We plan to determine the stable rank of its messages and the role of the sender effect.</p></div>
-    <div class="card"><h4>Depth and training</h4><p>Our results concern one layer at initialisation. We plan to study rank collapse in width across several layers and during training.</p></div>
-    <div class="card"><h4>Graphs beyond Erdős–Rényi</h4><p>We plan to treat graphs whose structure depends on the features, such as stochastic block models and knowledge graphs.</p></div>
-    <div class="card"><h4>Testing from a given graph</h4><p>We plan to test, from a single observed graph, whether the scores and the values of a layer are dependent, using kernel measures of dependence.</p></div>
-    <div class="card"><h4>Modifications that keep the task signal</h4><p>We plan to design projections of the values that restore the stable rank while keeping the part of the values that the task uses.</p></div>
-  </div>
+  <p>Our analysis is developed for GAT. Its central mechanism, attention whose scores and values are computed from the same features, is shared by every attention-based graph layer, and our next steps extend the analysis to these layers and turn it into tools that can be used on trained models.</p>
+
+  <h3>1. From GAT to graph transformers</h3>
+  <p>A GAT layer scores each sender through one scalar key, and this is why its population messages lie on one line. We have proved more generally that, for features uniform on a sphere, a layer whose scores read \(m\) linear functionals of each sender has population messages in a subspace of dimension at most \(m\), whatever the dimension of the values. In dot-product attention, as in graph transformers, \(m\) is the key dimension. We are extending the full analysis to graph transformers, Graphormer and GPS, including their structural and positional biases, to determine the stable rank of their messages and whether the projection of the values carries over.</p>
+
+  <h3>2. Dynamic attention</h3>
+  <p>Static attention is one of the two causes of the collapse in GAT. GATv2 computes dynamic attention, in which different receivers can rank their neighbours differently. We plan to determine the stable rank of its messages, and the role that the sender effect still plays.</p>
+
+  <h3>3. A cross-covariance view of attention</h3>
+  <p>Reading the attention of a layer as a joint law of a receiver and a sender, the centred population messages form a cross-covariance operator \(C\) between the attention profile of a sender and its value. Three quantities then describe a layer: how much its attention depends on the receiver, how much the messages differ across receivers (the Hilbert–Schmidt independence criterion \(\|C\|_{\mathrm{HS}}^2\)), and in how many directions they differ (the stable rank of \(C\)). Each vanishes, or equals one, for a distinct failure: attention that ignores the receiver, every receiver receiving the same message, and messages that vary in one direction only. The same quantities can be estimated for any layer whose attention rows sum to one, including GAT, GATv2 and graph transformers, and compared with uniform attention on the same graph to measure what the scores add beyond the graph.</p>
+
+  <h3>4. Inference from a single graph</h3>
+  <p>In applications, a model is trained on one graph whose node features are dependent. We plan to develop tests and confidence intervals for these kernel measures of dependence in this setting, so that they can be used as layer-wise diagnostics during training.</p>
+
+  <h3>5. Modifications that restore the rank and keep the task signal</h3>
+  <p>Our experiments show that removing more of the values restores more rank but tends to cost accuracy. After the regression is removed, the stable rank is set by the conditional covariance of the values, weighted by the attention that each sender receives, and it can remain close to one. We plan to design modifications that target this remaining dependence, for example with features chosen from the attention of the layer itself, while keeping the part of the values that the task uses.</p>
+
+  <h3>6. Depth, training and structured graphs</h3>
+  <p>In transformers, the spectral gap accelerates rank collapse in depth and makes the gradients grow with the context length <a href="#ref-nnt">[NNT25]</a>. We plan to determine whether the collapse of GAT messages in width has the same effects across layers and during training, and to extend the analysis to graphs whose structure depends on the features, such as stochastic block models.</p>
 </section>
 
 <section id="cite">
