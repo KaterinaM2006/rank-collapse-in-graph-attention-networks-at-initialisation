@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rank Collapse in Graph Attention Networks at Initialisation</title>
+<meta name="description" content="Rank collapse in width of graph attention networks at initialisation: results, poster (WiML Workshop, NeurIPS 2026) and future directions.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]});"></script>
+<style>
+  :root { --red:#8c1515; --ink:#1f1f1f; --muted:#5b5b5b; --line:#e6e0dc; --soft:#faf6f4; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family: "Georgia", "Times New Roman", serif; color:var(--ink); background:#fff; line-height:1.65; }
+  header { background:var(--red); color:#fff; padding:56px 20px 44px; text-align:center; }
+  header h1 { margin:0 auto; max-width:900px; font-size:2.25rem; font-weight:normal; letter-spacing:.2px; line-height:1.25; }
+  .authors { margin-top:18px; font-size:1.15rem; }
+  .affil { margin-top:6px; font-size:.95rem; opacity:.9; }
+  .venue { margin-top:14px; font-size:1rem; font-style:italic; opacity:.95; }
+  .buttons { margin-top:26px; display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
+  .btn { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; font-size:.92rem; color:var(--red); background:#fff; border-radius:999px; padding:9px 20px; text-decoration:none; border:1px solid #fff; }
+  .btn:hover { background:#f4e9e7; }
+  .btn.disabled { background:transparent; color:#fff; border:1px dashed rgba(255,255,255,.7); cursor:default; }
+  nav { position:sticky; top:0; background:#fff; border-bottom:1px solid var(--line); z-index:5; }
+  nav ul { list-style:none; margin:0 auto; padding:0 12px; max-width:900px; display:flex; flex-wrap:wrap; gap:4px 22px; justify-content:center; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; font-size:.88rem; }
+  nav a { display:block; padding:12px 0; color:var(--muted); text-decoration:none; }
+  nav a:hover { color:var(--red); }
+  main { max-width:860px; margin:0 auto; padding:10px 22px 60px; }
+  section { padding-top:34px; }
+  h2 { color:var(--red); font-weight:normal; font-size:1.6rem; border-bottom:1px solid var(--line); padding-bottom:6px; margin:0 0 16px; }
+  h3 { font-size:1.12rem; margin:26px 0 8px; }
+  p { margin:10px 0; }
+  .result { border-left:3px solid var(--red); background:var(--soft); padding:12px 18px; margin:16px 0; border-radius:0 6px 6px 0; }
+  .result .label { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; color:var(--red); }
+  .result p { margin:6px 0; }
+  .setting { border:1px solid var(--line); border-radius:6px; padding:12px 18px; margin:14px 0; }
+  figure { margin:18px 0; text-align:center; }
+  figure img { max-width:100%; border:1px solid var(--line); border-radius:4px; }
+  figcaption { font-size:.92rem; color:var(--muted); margin-top:6px; }
+  ul.plain { padding-left:20px; }
+  ul.plain li { margin:6px 0; }
+  .future { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin-top:12px; }
+  .card { border:1px solid var(--line); border-radius:6px; padding:12px 16px; }
+  .card h4 { margin:2px 0 6px; font-size:1rem; color:var(--red); font-weight:normal; }
+  .card p { margin:0; font-size:.95rem; }
+  pre { background:var(--soft); border:1px solid var(--line); border-radius:6px; padding:14px; overflow-x:auto; font-size:.85rem; line-height:1.45; }
+  footer { border-top:1px solid var(--line); text-align:center; padding:22px; color:var(--muted); font-size:.9rem; }
+  a { color:var(--red); }
+  @media (max-width:600px){ header h1{font-size:1.6rem;} h2{font-size:1.35rem;} }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Rank Collapse in Graph Attention Networks at Initialisation</h1>
+  <div class="authors">Katerina Martinou<sup>1</sup> &nbsp;·&nbsp; Jared Tanner<sup>2</sup> &nbsp;·&nbsp; Wenqi Zhu<sup>2</sup></div>
+  <div class="affil"><sup>1</sup>Mathematics &amp; Computer Science, University of Oxford &nbsp;&nbsp; <sup>2</sup>Mathematical Institute, University of Oxford</div>
+  <div class="venue">Poster at the Women in Machine Learning (WiML) Workshop, NeurIPS 2026, Paris</div>
+  <div class="buttons">
+    <a class="btn" href="assets/poster.pdf">Poster (PDF)</a>
+    <a class="btn" href="https://rank-collapse-in-gats.tiiny.site">Report (web version)</a>
+    <span class="btn disabled">Paper (coming soon)</span>
+  </div>
+</header>
+
+<nav><ul>
+  <li><a href="#motivation">Motivation</a></li>
+  <li><a href="#setting">Setting</a></li>
+  <li><a href="#proved">What we prove</a></li>
+  <li><a href="#poster">Poster</a></li>
+  <li><a href="#experiments">Experiments</a></li>
+  <li><a href="#future">Future directions</a></li>
+  <li><a href="#cite">Citation</a></li>
+</ul></nav>
+
+<main>
+
+<section id="motivation">
+  <h2>Motivation</h2>
+  <p>Graph attention networks (GATs) <a href="#ref-vel">[Vel+18]</a> compute the weight of each edge from the features of its two endpoints, and, together with GATv2 and graph transformers, they are among the most widely used architectures for learning on graphs.</p>
+  <p>Nait Saada, Naderi and Tanner <a href="#ref-nnt">[NNT25]</a> identified <em>rank collapse in width</em> in transformers. At initialisation, the outputs of a single softmax attention layer converge to a single direction as the context length \(n\) grows. Since the rows of the attention matrix \(P\) sum to one, \(P\) is a random Markov matrix whose expectation is the uniform matrix \(J=\tfrac1n\mathbf 1\mathbf 1^\top\). Its largest singular value tends to one while all the others are of order \(n^{-1/2}\), and this <em>spectral gap</em> passes to the output \(PV\). Replacing \(P\) by \(P-J\) removes the collapse.</p>
+  <p>A GAT layer departs from this setting in two respects. Its attention matrix is masked by a graph, and its scores are computed from the same features as its values, so that the attention matrix and the values are statistically dependent. We therefore ask:</p>
+  <div class="result">
+    <p><strong>(Q1)</strong> Does rank collapse in width at initialisation occur in graph attention networks?</p>
+    <p><strong>(Q2)</strong> If it does, how can it be prevented?</p>
+  </div>
+</section>
+
+<section id="setting">
+  <h2>Setting</h2>
+  <div class="setting">
+    <p>We study a single GAT layer at initialisation, with weight matrix \(W\in\mathbb R^{F'\times F}\) and attention vector \(a=[a_1\,\|\,a_2]\), whose scores are</p>
+    $$e_{ij}=\mathrm{LeakyReLU}(q_i+k_j),\qquad q_i=b_1^\top h_i,\quad k_j=b_2^\top h_j,\quad b_1=W^\top a_1,\ b_2=W^\top a_2 .$$
+    <p>The graph is Erdős–Rényi \(G(N,p)\) with expected degree \(d=(N-1)p\), the features \(h_1,\dots,h_N\) are i.i.d. and independent of the graph, and the messages are the rows of \(PV\), with \(P\) the attention matrix and \(V=HW^\top\) the values. We measure collapse by the stable rank
+    $$\mathrm{sr}(M)=\frac{\|M\|_F^2}{\|M\|^2}=\sum_\ell\frac{s_\ell(M)^2}{s_1(M)^2}\in[1,\operatorname{rank}M].$$</p>
+  </div>
+</section>
+
+<section id="proved">
+  <h2>What we prove</h2>
+  <p>All results concern one layer at initialisation, with limits taken as \(N\to\infty\). Results 1 to 4 take the features uniform on a sphere, and Result 5 treats a general law of the features.</p>
+
+  <div class="result">
+    <div class="label">Result 1 · The graph mask alone does not cause collapse</div>
+    <p>With scores i.i.d. \(\mathcal N(0,\tau^2)\) and independent of the features, the masked attention matrix retains a spectral gap, with the expected degree \(d\) in place of \(n\). Yet on a sparse graph (\(p\to0\)), \(\mathrm{sr}(PV)\xrightarrow{\ \mathbb P\ }\mathrm{sr}(W)\). The same holds for every feature-independent attention matrix whose stable rank diverges, including mean aggregation.</p>
+  </div>
+
+  <div class="result">
+    <div class="label">Result 2 · GAT messages collapse in width</div>
+    <p>Let \(u=Wb_2/\|b_2\|^2\). The population message of a receiver with feature \(x\), the limit of its message as \(d\to\infty\), is \(m(x)=\varphi(b_1^\top x)\,u\) for a scalar function \(\varphi\), and</p>
+    $$\mathrm{sr}(PV)=1+O_{\mathbb P}(1/d)\qquad\text{as }N\to\infty\text{ with }d\to\infty,$$
+    <p>at a rate that does not depend on \(N\), on sparse and dense graphs alike.</p>
+  </div>
+
+  <div class="result">
+    <div class="label">Result 3 · The cause, and why centring does not help</div>
+    <p>The weight of a sender depends on its feature only through its key (static attention <a href="#ref-bay">[BAY22]</a>), and on the sphere the mean feature given the key lies on the \(b_2\) axis. The attention that a sender receives on average over the receivers, the <em>sender effect</em>, produces a mean message along \(u\), and the receiver-dependent remainder lies along the same vector. Hence, as \(N\to\infty\) with \(d\to\infty\),</p>
+    $$\mathrm{sr}\big((P-J)V\big)=1+O_{\mathbb P}(1/d),\qquad \mathrm{sr}\big((I-J)PV\big)=1+O_{\mathbb P}(1/d)\ \text{ for slope }\lambda<1 .$$
+    <p>A matrix built from the graph and the scores removes the score-predictable part of the messages if and only if it annihilates the query vector \(q\) and the key vector \(k\).</p>
+  </div>
+
+  <div class="result">
+    <div class="label">Result 4 · Projecting the values restores the stable rank</div>
+    <p>Let \(\Pi\) be the orthogonal projector onto \(\mathrm{span}\{\mathbf 1,q,k\}\). The matrix nearest to \(P\) in Frobenius norm that annihilates \(\mathbf 1\), \(q\) and \(k\) and whose output has mean zero is \(P^\perp=(I-J)P(I-\Pi)\). It regresses the values on \((1,q_j,k_j)\), aggregates the residuals with the unchanged attention coefficients and centres the result, at cost \(O(NF')\). With \(W_\perp=W(I-\Pi_B)\), where \(\Pi_B\) projects onto \(\mathrm{span}\{b_1,b_2\}\), and on a sparse graph,</p>
+    $$\mathrm{sr}(P^\perp V)\xrightarrow{\ \mathbb P\ }\mathrm{sr}(W_\perp)\ \ge\ \mathrm{sr}(W)-2\qquad\text{as }N\to\infty .$$
+  </div>
+
+  <div class="result">
+    <div class="label">Result 5 · General features: the scores predict a regression of the values</div>
+    <p>For a general law of the features, the part of the messages predictable from the scores is \(M\Psi_B\), where \(\Psi_B\) has rows \(\psi_B(q_j,k_j)^\top\) and \(\psi_B(z)=\mathbb E_h[Wh\mid Bh=z]\) is the regression of the values on the query and the key. The affine projection removes only the best affine fit of \(\psi_B\), and a projection onto functions of the query and the key removes the rest up to its approximation error. If the features take finitely many values, the key determines the feature, and removing the score-predictable part removes the messages. We describe the remaining dependence in terms of kernel measures of dependence.</p>
+  </div>
+</section>
+
+<section id="poster">
+  <h2>Poster</h2>
+  <figure>
+    <a href="assets/poster.pdf"><img src="assets/poster.jpg" alt="Poster: Rank Collapse in Graph Attention Networks at Initialisation"></a>
+    <figcaption>Poster presented at the WiML Workshop, NeurIPS 2026, Paris. Click for the PDF.</figcaption>
+  </figure>
+</section>
+
+<section id="experiments">
+  <h2>Experiments</h2>
+  <p>We removed the regression of the values on the quantities that the scores read, with affine, polynomial, Gaussian, Laplacian and attention kernels, in every attention layer of trained networks with GAT, GATv2, a graph transformer, Graphormer and GPS, on node classification, molecular property prediction and protein function prediction.</p>
+  <ul class="plain">
+    <li>The regressions increase the stable rank of the trained messages in most settings in which the features do not take finitely many values.</li>
+    <li>A higher stable rank is not associated with a higher test score, and the change in test score decreases with the share of the values that a regression removes.</li>
+    <li>Every modification accelerates early training, and most of this effect comes from centring the messages.</li>
+  </ul>
+</section>
+
+<section id="future">
+  <h2>Ongoing work and future directions</h2>
+  <p>Our theory is developed for GAT, whose scores read one scalar key of each sender. We plan to extend it to other attention-based graph layers.</p>
+  <div class="future">
+    <div class="card"><h4>Graph transformers</h4><p>Dot-product attention reads a key vector of each sender. We prove that the population messages then span at most as many directions as the key dimension, and we plan to develop the full analysis for graph transformers, Graphormer and GPS.</p></div>
+    <div class="card"><h4>GATv2 and dynamic attention</h4><p>GATv2 removes static attention. We plan to determine the stable rank of its messages and the role of the sender effect.</p></div>
+    <div class="card"><h4>Depth and training</h4><p>Our results concern one layer at initialisation. We plan to study rank collapse in width across several layers and during training.</p></div>
+    <div class="card"><h4>Graphs beyond Erdős–Rényi</h4><p>We plan to treat graphs whose structure depends on the features, such as stochastic block models and knowledge graphs.</p></div>
+    <div class="card"><h4>Testing from a given graph</h4><p>We plan to test, from a single observed graph, whether the scores and the values of a layer are dependent, using kernel measures of dependence.</p></div>
+    <div class="card"><h4>Modifications that keep the task signal</h4><p>We plan to design projections of the values that restore the stable rank while keeping the part of the values that the task uses.</p></div>
+  </div>
+</section>
+
+<section id="cite">
+  <h2>Citation</h2>
+<pre>@inproceedings{martinou2026rankcollapse,
+  title     = {Rank Collapse in Graph Attention Networks at Initialization},
+  author    = {Martinou, Katerina and Tanner, Jared and Zhu, Wenqi},
+  booktitle = {Women in Machine Learning Workshop, NeurIPS},
+  year      = {2026}
+}</pre>
+  <h3>References</h3>
+  <p id="ref-nnt">[NNT25] T. Nait Saada, A. Naderi, J. Tanner. <em>Mind the gap: a spectral analysis of rank collapse and signal propagation in attention layers.</em> ICML 2025.</p>
+  <p id="ref-vel">[Vel+18] P. Veličković et al. <em>Graph attention networks.</em> ICLR 2018.</p>
+  <p id="ref-bay">[BAY22] S. Brody, U. Alon, E. Yahav. <em>How attentive are graph attention networks?</em> ICLR 2022.</p>
+</section>
+
+</main>
+
+<footer>
+  Contact: <a href="mailto:katerina.martinou@pmb.ox.ac.uk">katerina.martinou@pmb.ox.ac.uk</a>
+</footer>
+
+</body>
+</html>
