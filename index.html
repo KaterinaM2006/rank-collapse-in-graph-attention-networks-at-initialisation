@@ -4,218 +4,457 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rank Collapse in Graph Attention Networks at Initialisation</title>
-<meta name="description" content="Rank collapse in width of graph attention networks at initialisation: results, poster (WiML Workshop, NeurIPS 2026) and future directions.">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"
-  onload="renderMathInElement(document.body,{delimiters:[{left:'$$',right:'$$',display:true},{left:'\\(',right:'\\)',display:false}]});"></script>
-<style>
-  :root { --red:#8c1515; --ink:#1f1f1f; --muted:#5b5b5b; --line:#e6e0dc; --soft:#faf6f4; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family: "Georgia", "Times New Roman", serif; color:var(--ink); background:#fff; line-height:1.65; }
-  header { background:var(--red); color:#fff; padding:56px 20px 44px; text-align:center; }
-  header h1 { margin:0 auto; max-width:900px; font-size:2.25rem; font-weight:normal; letter-spacing:.2px; line-height:1.25; }
-  .authors { margin-top:18px; font-size:1.15rem; }
-  .affil { margin-top:6px; font-size:.95rem; opacity:.9; }
-  .venue { margin-top:14px; font-size:1rem; font-style:italic; opacity:.95; }
-  .buttons { margin-top:26px; display:flex; gap:12px; justify-content:center; flex-wrap:wrap; }
-  .btn { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; font-size:.92rem; color:var(--red); background:#fff; border-radius:999px; padding:9px 20px; text-decoration:none; border:1px solid #fff; }
-  .btn:hover { background:#f4e9e7; }
-  .btn.disabled { background:transparent; color:#fff; border:1px dashed rgba(255,255,255,.7); cursor:default; }
-  nav { position:sticky; top:0; background:#fff; border-bottom:1px solid var(--line); z-index:5; }
-  nav ul { list-style:none; margin:0 auto; padding:0 12px; max-width:900px; display:flex; flex-wrap:wrap; gap:4px 22px; justify-content:center; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; font-size:.88rem; }
-  nav a { display:block; padding:12px 0; color:var(--muted); text-decoration:none; }
-  nav a:hover { color:var(--red); }
-  main { max-width:860px; margin:0 auto; padding:10px 22px 60px; }
-  section { padding-top:34px; }
-  h2 { color:var(--red); font-weight:normal; font-size:1.6rem; border-bottom:1px solid var(--line); padding-bottom:6px; margin:0 0 16px; }
-  h3 { font-size:1.12rem; margin:26px 0 8px; }
-  p { margin:10px 0; }
-  .result { border-left:3px solid var(--red); background:var(--soft); padding:12px 18px; margin:16px 0; border-radius:0 6px 6px 0; }
-  .result .label { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; font-size:.78rem; text-transform:uppercase; letter-spacing:.08em; color:var(--red); }
-  .result p { margin:6px 0; }
-  .setting { border:1px solid var(--line); border-radius:6px; padding:12px 18px; margin:14px 0; }
-  figure { margin:18px 0; text-align:center; }
-  figure img { max-width:100%; border:1px solid var(--line); border-radius:4px; }
-  figcaption { font-size:.92rem; color:var(--muted); margin-top:6px; }
-  ul.plain { padding-left:20px; }
-  ul.plain li { margin:6px 0; }
-  .future { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin-top:12px; }
-  .card { border:1px solid var(--line); border-radius:6px; padding:12px 16px; }
-  .card h4 { margin:2px 0 6px; font-size:1rem; color:var(--red); font-weight:normal; }
-  .card p { margin:0; font-size:.95rem; }
-  pre { background:var(--soft); border:1px solid var(--line); border-radius:6px; padding:14px; overflow-x:auto; font-size:.85rem; line-height:1.45; }
-  footer { border-top:1px solid var(--line); text-align:center; padding:22px; color:var(--muted); font-size:.9rem; }
-  a { color:var(--red); }
-  @media (max-width:600px){ header h1{font-size:1.6rem;} h2{font-size:1.35rem;} }
-</style>
+<meta name="description" content="What a graph attention layer does to its messages before any learning: why they collapse onto one line, how fast, and how to prevent it. Interactive demos, results and open questions. WiML Workshop, NeurIPS 2026.">
+<meta name="theme-color" content="#8c1515">
+<meta property="og:title" content="Rank Collapse in Graph Attention Networks at Initialisation">
+<meta property="og:description" content="Interactive explanation of why the messages of a graph attention layer collapse onto one line at initialisation, and how to prevent it.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%238c1515'/%3E%3Ccircle cx='20' cy='22' r='5' fill='%23fff'/%3E%3Ccircle cx='44' cy='18' r='5' fill='%23fff'/%3E%3Ccircle cx='32' cy='44' r='5' fill='%23fff'/%3E%3Cpath d='M20 22L44 18L32 44Z' stroke='%23fff' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/katex/katex.min.css">
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/katex/katex.min.js"></script>
+<script defer src="assets/katex/auto-render.min.js"></script>
+<script defer src="assets/sim.js"></script>
+<script defer src="assets/app.js"></script>
 </head>
 <body>
 
-<header>
-  <h1>Rank Collapse in Graph Attention Networks at Initialisation</h1>
-  <div class="authors">Katerina Martinou<sup>1</sup> &nbsp;·&nbsp; Jared Tanner<sup>2</sup> &nbsp;·&nbsp; Wenqi Zhu<sup>2</sup></div>
-  <div class="affil"><sup>1</sup>Mathematics &amp; Computer Science, University of Oxford &nbsp;&nbsp; <sup>2</sup>Mathematical Institute, University of Oxford</div>
-  <div class="venue">Poster at the Women in Machine Learning (WiML) Workshop, NeurIPS 2026, Paris</div>
-  <div class="buttons">
-    <a class="btn" href="assets/poster.pdf">Poster (PDF)</a>
-    <a class="btn" href="https://rank-collapse-in-gats.tiiny.site">Report (web version)</a>
-    <span class="btn disabled">Paper (coming soon)</span>
+<div class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top">Rank collapse in GATs</a>
+    <nav class="navlinks" aria-label="Sections">
+      <a href="#summary">Summary</a>
+      <a href="#demo">Try it</a>
+      <a href="#why">Why</a>
+      <a href="#proved">Results</a>
+      <a href="#beyond">Beyond the sphere</a>
+      <a href="#experiments">Experiments</a>
+      <a href="#status">Where this stands</a>
+      <a href="#poster">Poster</a>
+      <a href="#cite">Cite</a>
+    </nav>
+  </div>
+</div>
+
+<header class="hero" id="top">
+  <canvas class="bg" id="heroBg" aria-hidden="true"></canvas>
+  <div class="hero-inner">
+    <h1>Rank Collapse in Graph Attention Networks at Initialisation</h1>
+    <p class="sub">What the messages of a graph attention layer look like before any learning, why they collapse onto one line, and how to stop it.</p>
+    <div class="authors"><span>Katerina Martinou<sup>1</sup></span> &nbsp;·&nbsp; <span>Jared Tanner<sup>2</sup></span> &nbsp;·&nbsp; <span>Wenqi Zhu<sup>2</sup></span></div>
+    <div class="affil"><sup>1</sup>Mathematics &amp; Computer Science, University of Oxford &nbsp; <sup>2</sup>Mathematical Institute, University of Oxford</div>
+    <div class="venue">Poster at the Women in Machine Learning (WiML) Workshop, NeurIPS 2026, Paris</div>
+    <div class="buttons">
+      <a class="btn" href="#demo">Try the demo</a>
+      <a class="btn ghost" href="assets/poster.pdf">Poster (PDF)</a>
+      <a class="btn ghost" href="https://rank-collapse-in-gats.tiiny.site">Report (earlier draft)</a>
+      <span class="btn disabled">Paper (coming soon)</span>
+    </div>
   </div>
 </header>
 
-<nav><ul>
-  <li><a href="#motivation">Motivation</a></li>
-  <li><a href="#approach">Approach</a></li>
-  <li><a href="#setting">Setting</a></li>
-  <li><a href="#proved">What we prove</a></li>
-  <li><a href="#poster">Poster</a></li>
-  <li><a href="#experiments">Experiments</a></li>
-  <li><a href="#scope">Scope</a></li>
-  <li><a href="#future">Future directions</a></li>
-  <li><a href="#cite">Citation</a></li>
-</ul></nav>
-
 <main>
 
-<section id="motivation">
-  <h2>Motivation</h2>
-  <p>Graph attention networks (GATs) <a href="#ref-vel">[Vel+18]</a> compute the weight of each edge from the features of its two endpoints, and, together with GATv2 and graph transformers, they are among the most widely used architectures for learning on graphs.</p>
-  <p>Nait Saada, Naderi and Tanner <a href="#ref-nnt">[NNT25]</a> identified <em>rank collapse in width</em> in transformers. At initialisation, the outputs of a single softmax attention layer converge to a single direction as the context length \(n\) grows. Since the rows of the attention matrix \(P\) sum to one, \(P\) is a random Markov matrix whose expectation is the uniform matrix \(J=\tfrac1n\mathbf 1\mathbf 1^\top\). Its largest singular value tends to one while all the others are of order \(n^{-1/2}\), and this <em>spectral gap</em> passes to the output \(PV\). Replacing \(P\) by \(P-J\) removes the collapse.</p>
-  <p>A GAT layer departs from this setting in two respects. Its attention matrix is masked by a graph, and its scores are computed from the same features as its values, so that the attention matrix and the values are statistically dependent. We therefore ask:</p>
-  <div class="result">
-    <p><strong>(Q1)</strong> Does rank collapse in width at initialisation occur in graph attention networks?</p>
-    <p><strong>(Q2)</strong> If it does, how can it be prevented?</p>
+<!-- ============================ SUMMARY ============================ -->
+<section id="summary">
+  <div class="wrap">
+    <p class="eyebrow reveal">The short version</p>
+    <h2 class="reveal">Before it has learned anything, a graph attention layer can send nearly the same message to every node</h2>
+    <p class="lead reveal">Graph attention networks (GATs) are among the most widely used ways to learn from data that comes as a network: molecules, proteins, citation and social graphs. In each layer, every node collects the features of its neighbours and averages them with weights called <em>attention</em>. We study what these averages look like at the very start, when the weights are still random.</p>
+
+    <div class="grid three" style="margin-top:20px">
+      <div class="card reveal">
+        <span class="num">1</span>
+        <h4>The question</h4>
+        <p>In transformers, the output of an attention layer at initialisation is known to collapse towards a single direction: <em>rank collapse in width</em> (Nait Saada, Naderi and Tanner, 2025). A GAT is a transformer-like layer on a graph, but each node hears only its neighbours, and its attention scores are computed from the same features that get averaged.</p>
+        <p><strong>Does the collapse survive on graphs, and can it be prevented?</strong></p>
+      </div>
+      <div class="card reveal">
+        <span class="num">2</span>
+        <h4>The answer</h4>
+        <p>Yes, and for a different reason. On a sparse random graph, <em>uniform</em> attention keeps the messages spread out. A GAT does not: as each node hears more neighbours, the messages squeeze onto one line, with stable rank <strong>1 + O(1/d)</strong> for <em>d</em> neighbours per node.</p>
+        <p>The cause is not the graph. It is that every receiver ranks its neighbours in the same order, so the weighted average lands on the same axis.</p>
+      </div>
+      <div class="card reveal">
+        <span class="num">3</span>
+        <h4>The fix</h4>
+        <p>The usual remedy of subtracting a mean does <em>not</em> help here. What does: remove from the values the two directions that the scores read (the query and the key) <em>before</em> averaging. The layer keeps its attention weights, and loses at most two directions.</p>
+        <p>For features that are not spread evenly on a sphere, the report extends this with kernel dependence measures.</p>
+      </div>
+    </div>
+
+    <div class="stats reveal">
+      <div class="stat"><div class="big">1 + O(1/d)</div><div class="lab">stable rank of GAT messages with d neighbours (Theorem 4.3)</div></div>
+      <div class="stat"><div class="big">at most 2</div><div class="lab">directions lost by the projection that restores the rank (Theorem 6.2)</div></div>
+      <div class="stat"><div class="big">6</div><div class="lab">attention layers compared: GAT, GATv2, Graph Transformer, Graphormer, GPS, uniform</div></div>
+      <div class="stat"><div class="big">194</div><div class="lab">trained modified layers compared with their unmodified network (Section 8.4)</div></div>
+    </div>
+
+    <div class="callout reveal">
+      <strong>An honest caveat, up front.</strong> Everything above is about the messages at initialisation, and it is proved under the report's modelling assumptions (random graph, features on a sphere). Whether restoring the rank helps a trained network is a different question, and so far the experiments say <em>not necessarily</em>: a higher stable rank late in training did not go with a higher test accuracy. See <a href="#experiments">Experiments</a> and <a href="#status">Where this stands</a>.
+    </div>
+
+    <details class="reveal">
+      <summary>Words used on this page</summary>
+      <div class="inside">
+        <p><strong>Stable rank.</strong> A smooth count of how many directions a set of vectors really uses: \(\mathrm{sr}(M)=\|M\|_F^2/\|M\|_2^2\). It is 1 when all the vectors lie on one line, and large when they spread over many directions.</p>
+        <p><strong>Message.</strong> What node <em>i</em> receives from its neighbours in one layer: the attention-weighted average of their transformed features, a vector. The matrix of all messages is \(PV\).</p>
+        <p><strong>Query and key.</strong> In a GAT, the score of a neighbour <em>j</em> for a receiver <em>i</em> is built from one number for the receiver, its query \(q_i\), and one number for the sender, its key \(k_j\).</p>
+        <p><strong>Initialisation.</strong> The state of the network before training, with randomly drawn weights.</p>
+        <p><strong>Expected degree d.</strong> The average number of neighbours of a node. A graph is <em>sparse</em> when d is small compared with the number of nodes N.</p>
+      </div>
+    </details>
   </div>
 </section>
 
-<section id="approach">
-  <h2>Our approach</h2>
-  <p>To identify the cause of the collapse, we add one ingredient at a time to the random attention model of <a href="#ref-nnt">[NNT25]</a>, and determine the stable rank of the messages at each step.</p>
-  <ol class="plain">
-    <li><strong>A graph mask with uniform attention.</strong> Every node averages its neighbours with equal weights, which is mean aggregation.</li>
-    <li><strong>A graph mask with random scores.</strong> The scores are i.i.d. Gaussian and independent of the features, which is the setting of <a href="#ref-nnt">[NNT25]</a> masked by a graph.</li>
-    <li><strong>The scores of a GAT layer.</strong> The scores are computed from the same features as the values.</li>
-    <li><strong>A general law of the features.</strong> We remove the assumption that the features are uniform on a sphere.</li>
-  </ol>
-  <p>Each step changes one thing, so each change in the stable rank of the messages can be traced to it. The spectral gap is present from the first step on, but the messages collapse only at the third.</p>
-</section>
+<!-- ============================ DEMO ============================ -->
+<section id="demo" class="tint">
+  <div class="wrap">
+    <p class="eyebrow reveal">Try it</p>
+    <h2 class="reveal">Watch the messages collapse</h2>
+    <p class="lead reveal">This is a real computation, run in your browser, not a cartoon. We draw a random graph with 2,000 nodes, give each node a random feature on a sphere, draw random weights, and compute the messages of one layer. Each dot is one node's message, seen in the plane of the two strongest directions of the whole cloud.</p>
 
-<section id="setting">
-  <h2>Setting</h2>
-  <div class="setting">
-    <p>We study a single GAT layer at initialisation, with weight matrix \(W\in\mathbb R^{F'\times F}\) and attention vector \(a=[a_1\,\|\,a_2]\), whose scores are</p>
-    $$e_{ij}=\mathrm{LeakyReLU}(q_i+k_j),\qquad q_i=b_1^\top h_i,\quad k_j=b_2^\top h_j,\quad b_1=W^\top a_1,\ b_2=W^\top a_2 .$$
-    <p>The graph is Erdős–Rényi \(G(N,p)\) with expected degree \(d=(N-1)p\), the features \(h_1,\dots,h_N\) are i.i.d. and independent of the graph, and the messages are the rows of \(PV\), with \(P\) the attention matrix and \(V=HW^\top\) the values. We measure collapse by the stable rank
-    $$\mathrm{sr}(M)=\frac{\|M\|_F^2}{\|M\|^2}=\sum_\ell\frac{s_\ell(M)^2}{s_1(M)^2}\in[1,\operatorname{rank}M].$$</p>
+    <div class="panel reveal" id="demo-panel">
+      <div id="demoApp">
+        <div class="controls">
+          <div class="seg" role="group" aria-label="Which layer">
+            <button type="button" data-mode="uniform" aria-pressed="false"><span class="dot" style="background:#6b7280"></span><span>Uniform attention<small>no scores</small></span></button>
+            <button type="button" data-mode="gat" aria-pressed="true"><span class="dot" style="background:#8c1515"></span><span>GAT<small>scores from features</small></span></button>
+            <button type="button" data-mode="centred" aria-pressed="false"><span class="dot" style="background:#7a4fa3"></span><span>GAT, centred<small>mean message removed</small></span></button>
+            <button type="button" data-mode="projected" aria-pressed="false"><span class="dot" style="background:#1f6fb2"></span><span>GAT, projected values<small>our fix</small></span></button>
+          </div>
+          <div class="controls two">
+            <label class="sl">Expected degree <i>d</i> = <b id="dVal">15.2</b> neighbours per node (this draw: <b id="degVal">–</b>)
+              <input id="dSlider" type="range" min="0" max="100" value="40" step="1" aria-label="Expected degree">
+            </label>
+            <label class="sl">Score strength <i>r</i> = <b id="rVal">1.50</b>
+              <input id="rSlider" type="range" min="0" max="300" value="150" step="5" aria-label="Score strength">
+            </label>
+          </div>
+        </div>
+
+        <div class="readout">
+          <div class="sr" id="srVal">–</div>
+          <div class="what"><strong>stable rank of the messages</strong><br><span id="srWhat">Computing…</span></div>
+        </div>
+        <p class="note" id="srRef"></p>
+
+        <div class="viz two">
+          <div class="figbox">
+            <p class="figtitle">The 2,000 messages, in the plane of their two strongest directions</p>
+            <canvas id="cloudCanvas" aria-label="Scatter plot of the messages of all nodes"></canvas>
+          </div>
+          <div class="figbox">
+            <p class="figtitle">How the energy is spread over the 16 strongest directions</p>
+            <canvas id="barsCanvas" aria-label="Bar chart of the squared singular values relative to the first"></canvas>
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px">
+          <button type="button" class="pill" id="newDraw">New random draw</button>
+          <span class="note" style="margin:0">Same graph and weights stay fixed while you move the sliders, so you see one network change, not noise.</span>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="reveal">Things to try</h3>
+    <ul class="plain reveal">
+      <li>Select <strong>GAT</strong> and drag <em>d</em> to the right. The cloud thins into a line and every bar after the first shrinks.</li>
+      <li>Switch to <strong>Uniform attention</strong>. The messages stay spread out, near the stable rank of the weight matrix <em>W</em>. So the graph alone is not the cause.</li>
+      <li>Switch to <strong>GAT, centred</strong>. Subtracting the mean message does not remove the line.</li>
+      <li>Switch to <strong>GAT, projected values</strong>. The attention weights are the same as the GAT's, and the spread comes back.</li>
+      <li>Set the score strength to 0: all scores are equal and the GAT becomes uniform attention.</li>
+    </ul>
+
+    <h3 class="reveal">Stable rank against degree</h3>
+    <p class="reveal">Press the button to run all four layers over a range of degrees, on three random draws each, and plot the average. It takes a few seconds.</p>
+    <div class="panel reveal">
+      <div class="row"><button type="button" class="pill solid" id="sweepBtn">Plot stable rank against degree</button></div>
+      <div class="figbox" style="margin-top:10px"><canvas id="sweepCanvas" aria-label="Stable rank against expected degree for four layers"></canvas></div>
+      <p class="note" id="sweepMsg"></p>
+      <div class="legend">
+        <span><i style="border-color:#6b7280"></i>uniform attention</span>
+        <span><i style="border-color:#8c1515"></i>GAT</span>
+        <span><i class="dash" style="border-color:#7a4fa3"></i>GAT, centred</span>
+        <span><i class="dot2" style="border-color:#1f6fb2"></i>GAT, projected values</span>
+      </div>
+    </div>
+    <p class="note reveal">These demos are fresh simulations of the report's setting (Erdős–Rényi graph, features uniform on a sphere, one head), not figures from the report. At fixed N = 2,000 the density d/N grows with d, and the report proves the projection result for sparse graphs; at higher density its guarantee weakens to a bound in probability (Theorem G.3), which is why the blue curve drifts down on the right. On the complete graph only the few directions of the attention kernel remain.</p>
   </div>
 </section>
 
-<section id="proved">
-  <h2>What we prove</h2>
-  <p>All results concern one layer at initialisation, with limits taken as \(N\to\infty\). Results 1 to 4 take the features uniform on a sphere, and Result 5 treats a general law of the features.</p>
+<!-- ============================ WHY ============================ -->
+<section id="why">
+  <div class="wrap">
+    <p class="eyebrow reveal">Why it happens</p>
+    <h2 class="reveal">Every receiver ranks its neighbours the same way</h2>
+    <p class="lead reveal">A GAT scores a neighbour <em>j</em> for a receiver <em>i</em> by adding a number from the receiver to a number from the sender, then applying a LeakyReLU:</p>
+    <div class="eq reveal">\[ \begin{gathered} q_i=b_1^\top h_i,\qquad k_j=b_2^\top h_j,\qquad e_{ij}=\mathrm{LeakyReLU}\big(q_i+k_j\big)\\[2pt] \alpha_{ij}=\mathrm{softmax}_{j}\,(e_{ij}),\qquad m_i=\sum_{j}\alpha_{ij}\,W h_j \end{gathered} \]</div>
+    <p class="reveal">Because the LeakyReLU never reorders numbers, the neighbour with the largest key is first for <em>every</em> receiver. This is <em>static attention</em>, identified by Brody, Alon and Yahav (2022). The receiver can only change how sharply the weight concentrates on its favourites, not who the favourites are.</p>
 
-  <div class="result">
-    <div class="label">Result 1 · The graph mask alone does not cause collapse</div>
-    <p>With scores i.i.d. \(\mathcal N(0,\tau^2)\) and independent of the features, the masked attention matrix retains a spectral gap, with the expected degree \(d\) in place of \(n\). Yet on a sparse graph (\(p\to0\)), \(\mathrm{sr}(PV)\xrightarrow{\ \mathbb P\ }\mathrm{sr}(W)\). The same holds for every feature-independent attention matrix whose stable rank diverges, including mean aggregation.</p>
-  </div>
+    <div class="panel reveal">
+      <h3>1. One query changes how concentrated the weights are, never their order</h3>
+      <div class="controls two">
+        <label class="sl">Receiver's query = <b id="staticQv">0.0</b>
+          <input id="staticQ" type="range" min="-3" max="3" step="0.1" value="0" aria-label="Receiver's query">
+        </label>
+        <div class="readout" style="margin:0"><div class="what">Ranking of the five senders: <b id="staticOrder"></b><br>Effective number of senders heard: <b id="staticConc"></b></div></div>
+      </div>
+      <div class="figbox"><svg id="staticSvg" viewBox="0 0 440 262" role="img" aria-label="A receiver node connected to five sender nodes; line thickness shows attention weight"></svg></div>
+      <p class="note">Line thickness is the attention weight. Move the query: the ranking in the readout never changes.</p>
+    </div>
 
-  <div class="result">
-    <div class="label">Result 2 · GAT messages collapse in width</div>
-    <p>Let \(u=Wb_2/\|b_2\|^2\). The population message of a receiver with feature \(x\), the limit of its message as \(d\to\infty\), is \(m(x)=\varphi(b_1^\top x)\,u\) for a scalar function \(\varphi\), and</p>
-    $$\mathrm{sr}(PV)=1+O_{\mathbb P}(1/d)\qquad\text{as }N\to\infty\text{ with }d\to\infty,$$
-    <p>at a rate that does not depend on \(N\), on sparse and dense graphs alike.</p>
-  </div>
+    <p class="reveal">That alone gives one shared <em>ordering</em>. To get one shared <em>direction</em> we use a second ingredient: features spread evenly on a sphere. Given the key of a feature, the rest of the feature averages out by symmetry, so the best guess of a feature from its key lies on the key axis. The attention weights depend on a sender only through its key, so the attention-weighted average of the senders lands on that axis too.</p>
 
-  <div class="result">
-    <div class="label">Result 3 · The cause, and why centring does not help</div>
-    <p>The weight of a sender depends on its feature only through its key (static attention <a href="#ref-bay">[BAY22]</a>), and on the sphere the mean feature given the key lies on the \(b_2\) axis. The attention that a sender receives on average over the receivers, the <em>sender effect</em>, produces a mean message along \(u\), and the receiver-dependent remainder lies along the same vector. Hence, as \(N\to\infty\) with \(d\to\infty\),</p>
-    $$\mathrm{sr}\big((P-J)V\big)=1+O_{\mathbb P}(1/d),\qquad \mathrm{sr}\big((I-J)PV\big)=1+O_{\mathbb P}(1/d)\ \text{ for slope }\lambda<1 .$$
-    <p>A matrix built from the graph and the scores removes the score-predictable part of the messages if and only if it annihilates the query vector \(q\) and the key vector \(k\).</p>
-  </div>
+    <div class="panel reveal">
+      <h3>2. The weighted average of the senders lies on the key axis</h3>
+      <div class="controls two">
+        <label class="sl">Receiver's query = <b id="sphereQv">0.0</b>
+          <input id="sphereQ" type="range" min="-3" max="3" step="0.1" value="0" aria-label="Receiver's query">
+        </label>
+        <label class="sl">LeakyReLU slope λ = <b id="sphereLv">0.20</b>
+          <input id="sphereL" type="range" min="0" max="100" step="5" value="20" aria-label="LeakyReLU slope">
+        </label>
+      </div>
+      <div class="figbox"><canvas id="sphereCanvas" aria-label="Points on a sphere shaded by attention weight, with their weighted mean on the vertical key axis"></canvas></div>
+      <p class="note" id="sphereOut"></p>
+      <p class="note">Drag the query: the weighted mean slides <em>along</em> the axis but never leaves it. Set λ to 1 (a linear scorer) and the query cancels from the softmax, so every receiver gets the same message.</p>
+    </div>
 
-  <div class="result">
-    <div class="label">Result 4 · Projecting the values restores the stable rank</div>
-    <p>Let \(\Pi\) be the orthogonal projector onto \(\mathrm{span}\{\mathbf 1,q,k\}\). The matrix nearest to \(P\) in Frobenius norm that annihilates \(\mathbf 1\), \(q\) and \(k\) and whose output has mean zero is \(P^\perp=(I-J)P(I-\Pi)\). It regresses the values on \((1,q_j,k_j)\), aggregates the residuals with the unchanged attention coefficients and centres the result, at cost \(O(NF')\). With \(W_\perp=W(I-\Pi_B)\), where \(\Pi_B\) projects onto \(\mathrm{span}\{b_1,b_2\}\), and on a sparse graph,</p>
-    $$\mathrm{sr}(P^\perp V)\xrightarrow{\ \mathbb P\ }\mathrm{sr}(W_\perp)\ \ge\ \mathrm{sr}(W)-2\qquad\text{as }N\to\infty .$$
-  </div>
-
-  <div class="result">
-    <div class="label">Result 5 · General features: the scores predict a regression of the values</div>
-    <p>For a general law of the features, the part of the messages predictable from the scores is \(M\Psi_B\), where \(\Psi_B\) has rows \(\psi_B(q_j,k_j)^\top\) and \(\psi_B(z)=\mathbb E_h[Wh\mid Bh=z]\) is the regression of the values on the query and the key. The affine projection removes only the best affine fit of \(\psi_B\), and a projection onto functions of the query and the key removes the rest up to its approximation error. If the features take finitely many values, the key determines the feature, and removing the score-predictable part removes the messages. We describe the remaining dependence in terms of kernel measures of dependence.</p>
+    <p class="reveal">Putting the two together, the population message of a receiver with feature <em>x</em> is a multiple of one fixed vector, and receivers differ only through the multiplier:</p>
+    <div class="eq reveal">\[ m(x)=\varphi\big(b_1^\top x\big)\,u,\qquad u=\frac{W b_2}{\|b_2\|^2},\qquad \varphi>0 \]<p class="small muted" style="text-align:center;margin:0">Theorem 4.2</p></div>
+    <p class="reveal">On a real graph a node averages only <em>d</em> neighbours, so its message is this line plus an averaging error that shrinks like <em>1/d</em>. That is the collapse you saw in the demo.</p>
   </div>
 </section>
 
-<section id="poster">
-  <h2>Poster</h2>
-  <figure>
-    <a href="assets/poster.pdf"><img src="assets/poster.jpg" alt="Poster: Rank Collapse in Graph Attention Networks at Initialisation"></a>
-    <figcaption>Poster presented at the WiML Workshop, NeurIPS 2026, Paris. Click for the PDF.</figcaption>
-  </figure>
+<!-- ============================ RESULTS ============================ -->
+<section id="proved" class="tint">
+  <div class="wrap">
+    <p class="eyebrow reveal">What we prove</p>
+    <h2 class="reveal">Six questions, six answers</h2>
+    <p class="lead reveal">The report builds the argument one ingredient at a time, adding one feature of GAT to the random attention model of Nait Saada et al. Each step below states a result of the report; the numbers refer to its theorems.</p>
+
+    <ol class="ladder">
+      <li class="step reveal">
+        <span class="badge">1</span>
+        <p class="q">Does masking attention with a graph already squash the messages?</p>
+        <div class="a">
+          <p class="tag">Theorems 3.1 and 3.2</p>
+          <p><strong>No.</strong> A graph-masked attention matrix has the same spectral gap as in transformers: one singular value tends to 1 and the others to 0, with the expected degree <em>d</em> in place of the context length. Yet if the scores do not depend on the features, the messages <em>keep</em> the stable rank of the values on a sparse graph: \(\mathrm{sr}(PV)\to\mathrm{sr}(W)\).</p>
+          <details><summary>Conditions</summary><div class="inside"><p>Erdős–Rényi graph, features i.i.d. and uniform on a sphere, scores independent of the features, and \(d/\log N\to\infty\). For the stable rank of the attention matrix itself, \(\mathrm{sr}(P)\) is of order \(N/d\) on a sparse graph, so it is not small.</p></div></details>
+        </div>
+      </li>
+      <li class="step reveal">
+        <span class="badge">2</span>
+        <p class="q">What changes when the scores are computed from the same features as the values?</p>
+        <div class="a">
+          <p class="tag">Theorem 4.2</p>
+          <p>All population messages lie on one line: \(m(x)=\varphi(b_1^\top x)\,u\) with \(u\neq0\) and \(\varphi>0\). The cause is one scalar key per sender, together with the symmetry of the sphere. It does not matter whether the values use the same matrix as the scores.</p>
+          <details><summary>With several heads</summary><div class="inside"><p>If the scores read each sender through \(m_B\) linear functionals (several heads or key dimensions), the population messages lie in a subspace of dimension at most \(m_B\) (Theorem E.1). Adding heads or key dimensions can add directions; widening the values cannot.</p></div></details>
+        </div>
+      </li>
+      <li class="step reveal">
+        <span class="badge">3</span>
+        <p class="q">How fast do real messages approach that line?</p>
+        <div class="a">
+          <p class="tag">Theorem 4.3</p>
+          <p>\(\mathrm{sr}(PV)=1+O_P(1/d)\) and the Gram stable rank is \(1+O_P(1/d^2)\), as \(N\to\infty\) with \(d\to\infty\). The rate depends on the degree and <em>not</em> on the number of nodes. This is not oversmoothing: neighbours receive different messages, but all of them point the same way.</p>
+          <p class="small muted">Read it as an upper bound. The constant can be large, so the theorem is informative when the degree is large compared with it. Typical average degrees are 3 to 5 for Cora, CiteSeer and PubMed, 14 for ogbn-arxiv, 28.8 for the PPI graphs, 50 for ogbn-products and 600 for ogbn-proteins.</p>
+        </div>
+      </li>
+      <li class="step reveal">
+        <span class="badge">4</span>
+        <p class="q">Does subtracting a mean, as in transformers, remove the collapse?</p>
+        <div class="a">
+          <p class="tag">Propositions 5.5 and 5.6</p>
+          <p><strong>No.</strong> Replacing \(P\) by \(P-J\) leaves \(\mathrm{sr}=1+O_P(1/d)\); so does centring the output when \(\lambda<1\). The reason: a matrix removes the score-predictable part of the messages exactly when it annihilates both the query vector \(q\) and the key vector \(k\), and neither modification does. The direction of the line is set by the values and the key, not by the attention matrix.</p>
+        </div>
+      </li>
+      <li class="step reveal">
+        <span class="badge">5</span>
+        <p class="q">What does remove it?</p>
+        <div class="a">
+          <p class="tag">Theorem 6.2 and Corollary 6.3</p>
+          <p>Act on the values, not on the attention matrix. Project each coordinate of the values off the span of \(\mathbf 1\), \(q\) and \(k\) before averaging:</p>
+          <div class="eq">\[ \begin{gathered} P^{\perp}=(I-J)\,P\,(I-\Pi)\\[2pt] \mathrm{sr}\big(P^{\perp}V\big)\;\longrightarrow\;\mathrm{sr}(W_\perp)\;\ge\;\mathrm{sr}(W)-2 \end{gathered} \]</div>
+          <p>Only the two directions that the scores read are lost. A layer that keeps the softmax and uses \(W_\perp\) in the values reaches the same limit, so the original attention coefficients, which are often read as evidence, are unchanged.</p>
+          <details><summary>Conditions and notation</summary><div class="inside"><p>Sparse graph (\(p\to0\)), \(d/\log N\to\infty\), \(F,F'\ge3\), features uniform on the sphere. \(\Pi\) projects onto \(\mathrm{span}\{\mathbf 1,q,k\}\), and \(W_\perp\) is \(W\) with the two directions \(Wb_1'\), \(Wb_2'\) removed, where \(b_1',b_2'\) is the dual basis of the plane \(\mathrm{span}\{b_1,b_2\}\). \(P^\perp\) itself is not an attention matrix, since its rows sum to zero. If \(\min(F,F')=3\) then \(W_\perp\) has rank one, so more than one direction survives only for \(\min(F,F')\ge4\).</p></div></details>
+        </div>
+      </li>
+      <li class="step reveal">
+        <span class="badge">6</span>
+        <p class="q">What if the graph is dense?</p>
+        <div class="a">
+          <p class="tag">Theorem G.3 (Appendix G.4)</p>
+          <p>At fixed density \(p\to p^*\in(0,1]\) the guarantee becomes a bound in probability. The random mask contributes spread over many directions, and the attention kernel contributes a few directions. On a sparse graph the mask term is large and the rank is restored; on the complete graph only the kernel's few directions remain.</p>
+        </div>
+      </li>
+    </ol>
+
+    <details class="reveal">
+      <summary>The setting in detail (modelling choices M1 to M7)</summary>
+      <div class="inside">
+        <ul class="plain small">
+          <li><strong>Graph.</strong> Erdős–Rényi \(G(N,p)\) without self-loops, so no node is singled out by the graph. Expected degree \(d=(N-1)p\).</li>
+          <li><strong>Features.</strong> Independent of the graph and i.i.d. In Sections 3 to 6 they are uniform on a sphere; Section 7 relaxes this to bounded features.</li>
+          <li><strong>Scores.</strong> In Section 3 only, i.i.d. Gaussian and independent of the features, to isolate the effect of the mask. From Section 4 on, the scores are those of a GAT layer.</li>
+          <li><strong>Weights.</strong> Fixed and non-zero in Section 3; in Sections 4 to 7 random with a density, with every result stated for almost every draw.</li>
+          <li><strong>One head, one layer, at initialisation.</strong> All limits are as \(N\to\infty\).</li>
+        </ul>
+      </div>
+    </details>
+  </div>
 </section>
 
-<section id="experiments">
-  <h2>Experiments</h2>
-  <p>Our theorems concern one layer at initialisation. To see what removing the score-predictable part does in trained networks, we removed from the values, in every attention layer, their regression on the quantities that the scores read, with affine, polynomial, Gaussian, Laplacian and attention kernels. We used GAT, GATv2, a graph transformer, Graphormer and GPS, with uniform attention as a control, on node classification (two block models, Wiki-CS, Amazon Photo and roman-empire), molecular property prediction (ZINC-12k) and protein function prediction (PPI).</p>
-  <ul class="plain">
-    <li><strong>The regressions increase the stable rank of the trained messages</strong> in most settings in which the features do not take finitely many values, by up to 4.1 times in node classification and up to 3.1 times on PPI. On ZINC-12k, whose atom types take finitely many values, they remove nearly all of the first-layer values, as the theory predicts.</li>
-    <li><strong>A higher stable rank is not associated with a higher test score.</strong> The change in test score decreases with the share of the values that a regression removes, with Spearman correlation −0.43 over 194 regressions. On PPI, every regression improves GAT, by 0.8 to 1.7 points of micro-F1, and centring alone improves it by as much.</li>
-    <li><strong>Every modification accelerates early training.</strong> Over the first 20 epochs of GAT in node classification, centring the messages raises the test accuracy by 10 to 18 points, and the regressions give a similar lead, which suggests that centring accounts for most of it.</li>
-  </ul>
-  <p>Some runs are still in progress, and we will add them to this page.</p>
+<!-- ============================ BEYOND THE SPHERE ============================ -->
+<section id="beyond">
+  <div class="wrap">
+    <p class="eyebrow reveal">Beyond the sphere</p>
+    <h2 class="reveal">Uncorrelated is not the same as independent</h2>
+    <p class="lead reveal">On a sphere, the projection removes everything the scores can see, because the best guess of a feature from its key is a straight line. For other feature laws it is not, and removing the linear part leaves some of the dependence behind.</p>
+
+    <p class="reveal">The report's running example has one key \(k\) and one coordinate \(v\) of the values:</p>
+    <div class="eq reveal">\[ \begin{gathered} k\sim\mathrm{Unif}[-2,2],\qquad \varepsilon\sim\mathrm{Unif}[-\tfrac12,\tfrac12]\\[2pt] v=\tfrac12k^2-\tfrac43+\varepsilon \end{gathered} \]</div>
+    <p class="reveal">Here \(v\) and \(k\) are uncorrelated, so the affine projection of Section 6 does nothing. Yet the attention weight of a sender, proportional to \(e^{L(k)}\), is correlated with its value. Choose how much of the value to subtract:</p>
+
+    <div class="panel reveal">
+      <div class="controls two">
+        <div class="seg" id="exSeg" role="group" aria-label="Which regression to subtract" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+          <button type="button" data-reg="none" aria-pressed="false"><span>Nothing<small>raw value</small></span></button>
+          <button type="button" data-reg="affine" aria-pressed="true"><span>Affine<small>1, k</small></span></button>
+          <button type="button" data-reg="quad" aria-pressed="false"><span>Quadratic<small>1, k, k²</small></span></button>
+        </div>
+        <label class="sl">LeakyReLU slope λ = <b id="exLamV">0.20</b>
+          <input id="exLam" type="range" min="0" max="90" value="20" step="5" aria-label="LeakyReLU slope">
+        </label>
+      </div>
+      <div class="readout"><div class="sr" id="exCorr">–</div><div class="what"><strong>correlation</strong> between the residual of the value and the attention weight of its sender. The report gives 0.44 for λ = 0.2 before any regression that uses k².</div></div>
+      <div class="viz two">
+        <div class="figbox"><p class="figtitle">Value against key, with the fitted regression</p><canvas id="exCanvas1" aria-label="Scatter of the value against the key"></canvas></div>
+        <div class="figbox"><p class="figtitle">Residual value against attention weight</p><canvas id="exCanvas2" aria-label="Scatter of the residual value against the attention weight"></canvas></div>
+      </div>
+      <p class="note">Population values from a sample of 3,000 points. This example has no query, so it shows how the attention weight detects a <em>non-linear</em> dependence; it does not show a loss of stable rank, since a non-zero one-column message matrix always has stable rank one.</p>
+    </div>
+
+    <h3 class="reveal">Three levels of dependence</h3>
+    <p class="reveal">Covariance sees only linear dependence. The kernel measures of dependence of Gretton and co-authors (the Hilbert–Schmidt independence criterion and the cross-covariance operator) detect dependence of any form by taking covariances with <em>all</em> functions. They give a ladder, each level strictly stronger than the one below:</p>
+    <div class="grid three reveal">
+      <div class="card"><h4>1. Uncorrelated</h4><p>No linear relationship between the values and \((q,k)\). This is all the affine projection removes, and on the sphere it is enough.</p></div>
+      <div class="card"><h4>2. Mean-independent</h4><p>The conditional mean of the values given \((q,k)\) is constant. Regressing on enough functions of \((q,k)\), such as \(k^2\) above, removes what is left.</p></div>
+      <div class="card"><h4>3. Independent</h4><p>The whole conditional law does not depend on \((q,k)\). Then the residual's covariance has the same shape for every pair, and the stable rank is that of this shape (Theorem 7.8).</p></div>
+    </div>
+
+    <h3 class="reveal">Between levels 2 and 3, the rank can still collapse</h3>
+    <p class="reveal">Example 7.7 builds residual values with conditional mean exactly zero, so no regression can touch them, yet the stable rank tends to one. A sender's key is \(\pm\beta\). Senders with key \(+\beta\) carry noise in direction \(e_1\), those with key \(-\beta\) in direction \(e_2\), and attention gives the first group more weight. Slide \(\beta\):</p>
+    <div class="panel reveal">
+      <label class="sl">Key magnitude β = <b id="betaV">1.0</b>
+        <input id="betaSlider" type="range" min="0" max="30" value="10" step="1" aria-label="Key magnitude">
+      </label>
+      <div class="readout"><div class="sr" id="betaSr">–</div><div class="what"><strong>stable rank</strong> \(=1+e^{-4\beta}\). At β = 0 (uniform attention) it is 2.</div></div>
+      <div class="hbarwrap" aria-hidden="true">
+        <div class="hbarrow"><span class="hbarlab">direction e₁</span><span class="hbar"><span class="hbarfill" id="bar1" style="background:#8c1515"></span></span></div>
+        <div class="hbarrow"><span class="hbarlab">direction e₂</span><span class="hbar"><span class="hbarfill" id="bar2" style="background:#6b7280"></span></span></div>
+      </div>
+      <p class="note">Bars: the attention-weighted energy of the residual in each direction, relative to the larger. Attention itself decides which direction dominates.</p>
+    </div>
+
+    <h3 class="reveal">Finitely many feature values</h3>
+    <p class="reveal">When the input features take only finitely many values, as the atom types of a molecule do, a regression on functions of \((q,k)\) can reproduce the values <em>exactly</em> (Proposition 7.3). The projected messages then vanish. This matters in the experiments below.</p>
+  </div>
 </section>
 
-<section id="scope">
-  <h2>Scope and limitations</h2>
-  <ul class="plain">
-    <li>Our theorems concern a single attention layer with one head at initialisation, on an Erdős–Rényi graph, with features independent of the graph. We make no claim about trained networks beyond the experiments above.</li>
-    <li>The collapse results take the features uniform on a sphere. For a general law, we characterise what must be removed and what remains, but not every quantity in closed form.</li>
-    <li>The rate \(1/d\) is an upper rate, and its constant can be large, so at the degrees of common benchmarks the theory predicts a partial loss of rank rather than a collapse onto a line.</li>
-  </ul>
+<!-- ============================ EXPERIMENTS ============================ -->
+<section id="experiments" class="tint">
+  <div class="wrap">
+    <p class="eyebrow reveal">Experiments</p>
+    <h2 class="reveal">Restoring the rank is not the same as improving the network</h2>
+    <p class="lead reveal">We trained the six layers on node classification (two block models, Wiki-CS, Amazon Photo, roman-empire), on molecular property prediction (ZINC-12k) and on protein function prediction (PPI), each with eight modifications that remove part of the values: centring, affine, polynomial, Gaussian and Laplacian regressions, two attention-kernel regressions, and profile deflation.</p>
+
+    <div class="panel reveal">
+      <h3>Early training: centring and two regressions</h3>
+      <p class="figtitle" style="margin-bottom:6px">Gain in test accuracy over the plain GAT layer, averaged over the first 20 epochs. Mean and standard deviation over five splits.</p>
+      <div class="figbox"><canvas id="expCanvas" aria-label="Bar chart of early test accuracy gains for three modifications on three datasets"></canvas></div>
+      <p class="note">Numbers from Section 8.1 of the report. The same effect appears with <em>uniform</em> attention (gain 3.9 to 17.7 points across the five datasets), so the early lead comes from removing the mean of the values, not from the scores.</p>
+    </div>
+
+    <div class="grid two">
+      <div class="card reveal"><h4>The lead does not last</h4><p>By the end of training, centring and the plain layer differ by at most 0.12 points (for example 79.19% against 79.12% on Wiki-CS). Over all node-classification rows the plain layer is best in 11 of 28, centring in 8.</p></div>
+      <div class="card reveal"><h4>More removed, more lost</h4><p>The more of the first-layer values a regression removes, the more test accuracy it tends to cost: Spearman correlation −0.43 over all 194 regressions. Centring, which removes none, improves the score in 18 of 33 layer and dataset pairs.</p></div>
+      <div class="card reveal"><h4>Rank is not accuracy</h4><p>In node classification the regressions raise the stable rank of the trained messages in 76% of cases, up to 4.1 times. The correlation between stable rank and accuracy is −0.05.</p></div>
+      <div class="card reveal"><h4>Molecules show Proposition 7.3</h4><p>On ZINC-12k every regression raised the test error of GAT, GATv2, the Graph Transformer and Graphormer, by 5% to 81%. The Gaussian and Laplacian regressions removed 98% to 100% of the first-layer values, whose atom features take finitely many values.</p></div>
+    </div>
+    <p class="reveal">On PPI, centring raised the micro-F1 of GAT, GATv2 and the Graph Transformer by 1.4 to 2.0 points, and every regression improved the GAT by 0.8 to 1.7.</p>
+    <p class="note reveal">Still to be completed in the report: ogbg-molhiv, Peptides-func and ogbn-proteins; Graphormer and GPS on roman-empire; and a second seed for Graphormer and GPS on PPI.</p>
+  </div>
 </section>
 
-<section id="future">
-  <h2>Ongoing work and future directions</h2>
-  <p>Our analysis is developed for GAT. Its central mechanism, attention whose scores and values are computed from the same features, is shared by every attention-based graph layer, and our next steps extend the analysis to these layers and turn it into tools that can be used on trained models.</p>
+<!-- ============================ STATUS ============================ -->
+<section id="status">
+  <div class="wrap">
+    <p class="eyebrow reveal">Where this stands</p>
+    <h2 class="reveal">What is done, and what is open</h2>
 
-  <h3>1. From GAT to graph transformers</h3>
-  <p>A GAT layer scores each sender through one scalar key, and this is why its population messages lie on one line. We have proved more generally that, for features uniform on a sphere, a layer whose scores read \(m\) linear functionals of each sender has population messages in a subspace of dimension at most \(m\), whatever the dimension of the values. In dot-product attention, as in graph transformers, \(m\) is the key dimension. We are extending the full analysis to graph transformers, Graphormer and GPS, including their structural and positional biases, to determine the stable rank of their messages and whether the projection of the values carries over.</p>
+    <h3 class="reveal">Done in the report</h3>
+    <ul class="checklist reveal">
+      <li>The spectral gap of graph-masked attention, and why it does not by itself collapse the messages (Theorems 3.1, 3.2).</li>
+      <li>The collapse of GAT messages onto one line, and its rate in the degree (Theorems 4.2, 4.3).</li>
+      <li>Why subtracting the uniform matrix or centring the output does not remove it (Propositions 5.5, 5.6).</li>
+      <li>A modification that does remove it: project the values off the scored directions, with or without keeping the softmax (Theorem 6.2, Corollary 6.3), and its behaviour at fixed density (Theorem G.3).</li>
+      <li>What the projection needs from the features: finite-valued features (Proposition 7.3), regression on functions of the query and key (Proposition 7.4), optimal extra features (Proposition 7.5), constant shape (Theorem 7.8), and the example in which the rank collapses at conditional mean zero (Example 7.7).</li>
+      <li>Training experiments across six attention layers, eight modifications and three task families (Section 8).</li>
+    </ul>
 
-  <h3>2. Dynamic attention</h3>
-  <p>Static attention is one of the two causes of the collapse in GAT. GATv2 computes dynamic attention, in which different receivers can rank their neighbours differently. We plan to determine the stable rank of its messages, and the role that the sender effect still plays.</p>
-
-  <h3>3. A cross-covariance view of attention</h3>
-  <p>Reading the attention of a layer as a joint law of a receiver and a sender, the centred population messages form a cross-covariance operator \(C\) between the attention profile of a sender and its value. Three quantities then describe a layer: how much its attention depends on the receiver, how much the messages differ across receivers (the Hilbert–Schmidt independence criterion \(\|C\|_{\mathrm{HS}}^2\)), and in how many directions they differ (the stable rank of \(C\)). Each vanishes, or equals one, for a distinct failure: attention that ignores the receiver, every receiver receiving the same message, and messages that vary in one direction only. The same quantities can be estimated for any layer whose attention rows sum to one, including GAT, GATv2 and graph transformers, and compared with uniform attention on the same graph to measure what the scores add beyond the graph.</p>
-
-  <h3>4. Inference from a single graph</h3>
-  <p>In applications, a model is trained on one graph whose node features are dependent. We plan to develop tests and confidence intervals for these kernel measures of dependence in this setting, so that they can be used as layer-wise diagnostics during training.</p>
-
-  <h3>5. Modifications that restore the rank and keep the task signal</h3>
-  <p>Our experiments show that removing more of the values restores more rank but tends to cost accuracy. After the regression is removed, the stable rank is set by the conditional covariance of the values, weighted by the attention that each sender receives, and it can remain close to one. We plan to design modifications that target this remaining dependence, for example with features chosen from the attention of the layer itself, while keeping the part of the values that the task uses.</p>
-
-  <h3>6. Depth, training and structured graphs</h3>
-  <p>In transformers, the spectral gap accelerates rank collapse in depth and makes the gradients grow with the context length <a href="#ref-nnt">[NNT25]</a>. We plan to determine whether the collapse of GAT messages in width has the same effects across layers and during training, and to extend the analysis to graphs whose structure depends on the features, such as stochastic block models.</p>
+    <h3 class="reveal">Open</h3>
+    <p class="reveal">These come from the limits that the report itself states.</p>
+    <div class="grid two open">
+      <div class="card reveal"><h4>Why does restored rank not buy accuracy?</h4><p>At initialisation the result is proved. Once training starts, higher stable rank did not predict higher accuracy in our runs.</p><p class="why">What the optimiser does with the extra directions is not analysed in the report.</p></div>
+      <div class="card reveal"><h4>Dynamic attention (GATv2)</h4><p>GATv2 scores read the whole value, so no direction is unscored and our projection has nothing to remove.</p><p class="why">The report observes this but does not analyse the stable rank of GATv2 messages.</p></div>
+      <div class="card reveal"><h4>Depth, several heads and training</h4><p>The theory covers one layer and one head at initialisation. Several heads are bounded by Theorem E.1 (at most one direction per scored functional), not characterised.</p><p class="why">Collapse across layers and during training is only studied empirically.</p></div>
+      <div class="card reveal"><h4>Graphs with structure</h4><p>The theory uses independent random edges and features independent of the graph. Real graphs have communities, and features that follow them.</p><p class="why">The experiments use block models, but no theorem covers them.</p></div>
+      <div class="card reveal"><h4>Learned, non-linear regressions</h4><p>For general features the best regression depends on the unknown law of the features. Kernel ridge regressions (Gaussian, Laplacian) shrink the values rather than remove them.</p><p class="why">The report states that Proposition 7.4 does not cover these layers.</p></div>
+      <div class="card reveal"><h4>Measuring dependence on one graph <span class="chip">idea, not in the report</span></h4><p>Kernel dependence measures such as the Hilbert–Schmidt criterion could diagnose a layer from a single graph whose node features are dependent.</p><p class="why">Needs tests and confidence intervals for dependent data.</p></div>
+    </div>
+    <p class="note reveal">The report is still being finished. Its introduction, abstract and conclusion are not yet written, and the experiments listed above are incomplete. This page follows the draft of 2 December 2026.</p>
+  </div>
 </section>
 
+<!-- ============================ POSTER ============================ -->
+<section id="poster" class="tint">
+  <div class="wrap">
+    <p class="eyebrow reveal">Poster</p>
+    <h2 class="reveal">The poster, for reference</h2>
+    <div class="reveal"><a href="assets/poster.pdf"><img class="poster-img" src="assets/poster.jpg" alt="Poster: Rank collapse in graph attention networks at initialisation" loading="lazy"></a></div>
+    <p class="reveal"><a class="pill solid" href="assets/poster.pdf" style="text-decoration:none;display:inline-block">Download the poster (PDF)</a></p>
+  </div>
+</section>
+
+<!-- ============================ CITE ============================ -->
 <section id="cite">
-  <h2>Citation</h2>
-<pre>@inproceedings{martinou2026rankcollapse,
-  title     = {Rank Collapse in Graph Attention Networks at Initialization},
+  <div class="wrap narrow">
+    <h2 class="reveal">Cite and references</h2>
+<pre id="bibtex">@inproceedings{martinou2026rankcollapse,
+  title     = {Rank Collapse in Graph Attention Networks at Initialisation},
   author    = {Martinou, Katerina and Tanner, Jared and Zhu, Wenqi},
   booktitle = {Women in Machine Learning Workshop, NeurIPS},
   year      = {2026}
 }</pre>
-  <h3>References</h3>
-  <p id="ref-nnt">[NNT25] T. Nait Saada, A. Naderi, J. Tanner. <em>Mind the gap: a spectral analysis of rank collapse and signal propagation in attention layers.</em> ICML 2025.</p>
-  <p id="ref-vel">[Vel+18] P. Veličković et al. <em>Graph attention networks.</em> ICLR 2018.</p>
-  <p id="ref-bay">[BAY22] S. Brody, U. Alon, E. Yahav. <em>How attentive are graph attention networks?</em> ICLR 2022.</p>
+    <div class="copyrow"><button type="button" class="pill" id="copyBib">Copy BibTeX</button></div>
+    <h3>References</h3>
+    <ol class="refs">
+      <li id="ref-nnt">T. Nait Saada, A. Naderi, J. Tanner. <em>Mind the gap: a spectral analysis of rank collapse and signal propagation in attention layers.</em> ICML 2025.</li>
+      <li id="ref-vel">P. Veličković, G. Cucurull, A. Casanova, A. Romero, P. Liò, Y. Bengio. <em>Graph attention networks.</em> ICLR 2018.</li>
+      <li id="ref-bay">S. Brody, U. Alon, E. Yahav. <em>How attentive are graph attention networks?</em> ICLR 2022.</li>
+      <li id="ref-gre1">A. Gretton, O. Bousquet, A. Smola, B. Schölkopf. <em>Measuring statistical dependence with Hilbert–Schmidt norms.</em> ALT 2005.</li>
+      <li id="ref-gre2">A. Gretton, R. Herbrich, A. Smola, O. Bousquet, B. Schölkopf. <em>Kernel methods for measuring independence.</em> Journal of Machine Learning Research 6, 2005.</li>
+    </ol>
+  </div>
 </section>
 
 </main>
 
 <footer>
-  Contact: <a href="mailto:katerina.martinou@pmb.ox.ac.uk">katerina.martinou@pmb.ox.ac.uk</a>
+  Katerina Martinou · University of Oxford · <a href="mailto:katerina.martinou@pmb.ox.ac.uk">katerina.martinou@pmb.ox.ac.uk</a>
 </footer>
 
+<noscript><p style="text-align:center;padding:12px;color:#5d5855">The interactive demos need JavaScript. The text, results and poster on this page work without it.</p></noscript>
 </body>
 </html>
